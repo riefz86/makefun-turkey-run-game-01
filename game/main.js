@@ -6,15 +6,16 @@
 // a golden feather lends a Feather Dash, and pickups chain into a combo.
 // ?scene=title|play|kitchen|woods|river|end stages a frozen scene for screenshots.
 
-import { baleX, buildLevel, distanceMetres, DASH_SECONDS, FEATHER_POINTS, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
+import { baleX, buildLevel, distanceMetres, DASH_SECONDS, FEATHER_POINTS, STAGE_INFO, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
 import { comboPoints, createCombo, noteHurt, notePickup, updateCombo } from './combo.js';
 import { createWind, drawWind, updateWind, windPush } from './wind.js';
 import { logX, riverMiddle, turkeyInWater } from './river.js';
+import { clearCard, stageCard, updateCard } from './intro.js';
 import { createInput } from './input.js';
 import { createTurkey, updateTurkey, drawTurkey, turkeyRect } from './turkey.js';
 import { createFarmer, updateFarmer, drawFarmer, farmerRect, STATE_CHASE } from './farmer.js';
 import { createAudio } from './audio.js';
-import { drawBackground, drawLevel, drawHUD, drawButton, drawTitle, drawPaused, drawEnd } from './render.js';
+import { drawBackground, drawLevel, drawHUD, drawButton, drawStageCard, drawTitle, drawPaused, drawEnd } from './render.js';
 import { applyShotScene } from './shots.js';
 
 const STEP = 1 / 60;
@@ -63,6 +64,8 @@ const g = {
   // The pickup streak and its multiplier; the wind of the woods.
   combo: createCombo(),
   wind: null,
+  // The stage card on screen right now, or null once it has faded.
+  card: null,
   stagesCleared: 0,
   completedPx: 0,
   distance: 0,
@@ -89,6 +92,7 @@ function startStage(index) {
   g.turkey = createTurkey(g.level.spawnX);
   g.farmer = createFarmer(g.level, index);
   g.wind = createWind(index);
+  g.card = stageCard(STAGE_INFO[index]);
   g.camX = 0;
   g.nearBush = false;
   recomputeScore();
@@ -159,6 +163,9 @@ function update(dt) {
     return;
   }
   if (g.scene !== 'play') return;
+
+  // The stage card ages and fades while the run goes on.
+  g.card = updateCard(g.card, dt);
 
   const t = g.turkey;
   const f = g.farmer;
@@ -250,11 +257,20 @@ function update(dt) {
   if (g.scene !== 'play') return;
 
   // The rolling hay bales: they roll back and forth, and touching one
-  // costs a life. Jump clean over them.
+  // costs a life. Jump clean over them. One that rolls past within a
+  // whisker pays 25 points for the nerve of it.
   for (const bale of level.bales) {
     bale.x = baleX(bale, g.time);
     if (overlaps(tr, { x: bale.x - 6, y: bale.y, w: bale.w - 12, h: bale.h })) {
       hurtTurkey(bale.x + bale.w / 2);
+    } else if (
+      Math.abs(bale.x + bale.w / 2 - (t.x + t.w / 2)) < 110 &&
+      Math.abs(bale.y + bale.h / 2 - (t.y + t.h / 2)) < 60 &&
+      g.time - (bale.lastNear || -99) > 1.5
+    ) {
+      bale.lastNear = g.time;
+      g.bonusPoints += 25;
+      setStatus('Close one! +25 near-miss bonus.');
     }
     if (g.scene !== 'play') return;
   }
@@ -265,8 +281,16 @@ function update(dt) {
       const angle = Math.sin(g.time * k.speed + k.phase) * 0.85;
       const tipX = k.x + Math.sin(angle) * k.len;
       const tipY = k.y + Math.cos(angle) * k.len;
-      if (Math.abs(tipX - (t.x + t.w / 2)) < 26 && Math.abs(tipY - (t.y + t.h / 2)) < 34) {
+      const nearX = Math.abs(tipX - (t.x + t.w / 2));
+      const nearY = Math.abs(tipY - (t.y + t.h / 2));
+      if (nearX < 26 && nearY < 34) {
         hurtTurkey(k.x);
+      } else if (nearX < 72 && nearY < 72 && g.time - (k.lastNear || -99) > 1.5) {
+        // A near miss: the blade swept past without touching, worth
+        // 25 points for the nerve of it.
+        k.lastNear = g.time;
+        g.bonusPoints += 25;
+        setStatus('Close one! +25 near-miss bonus.');
       }
     } else {
       const kx = k.x + Math.sin(g.time * k.speed / 60 + k.offset) * k.range;
@@ -295,7 +319,10 @@ function update(dt) {
       recomputeScore();
       endRun(true);
     } else {
+      const cleared = g.stageIndex;
       startStage(g.stageIndex + 1);
+      // The clear card names the points, over the new stage's first steps.
+      g.card = clearCard(cleared, 500);
       setStatus(`Stage ${g.stageIndex + 1}: ${g.stageName}. Keep running!`);
     }
   }
@@ -402,6 +429,9 @@ function render() {
   if (g.wind) drawWind(ctx, g.wind, g.camX);
 
   if (g.scene === 'play' || g.scene === 'paused') drawHUD(ctx, g);
+
+  // The stage card, over the play field while it lasts.
+  if (g.card && (g.scene === 'play' || g.scene === 'paused')) drawStageCard(ctx, g.card);
 
   // Hurt flash: a red vignette that fades.
   if (g.flash > 0) {

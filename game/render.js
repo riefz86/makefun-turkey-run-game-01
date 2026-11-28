@@ -4,6 +4,7 @@
 
 import { baleX, GROUND_Y, STAGE_INFO, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
 import { drawComboMeter } from './combo.js';
+import { cardAlpha } from './intro.js';
 import { STATE_CHASE, STATE_SEARCH } from './farmer.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -630,6 +631,25 @@ export function drawHUD(ctx, g) {
   }
 }
 
+export function drawStageCard(ctx, card) {
+  const alpha = cardAlpha(card);
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // A dark band across the middle of the screen, the stage's name in
+  // big gold letters on it, and the small line under it.
+  ctx.fillStyle = 'rgba(20,10,4,0.6)';
+  ctx.fillRect(0, 200, VIEW_W, 110);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd76a';
+  ctx.font = 'bold 40px sans-serif';
+  ctx.fillText(card.title.toUpperCase(), VIEW_W / 2, 248);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '18px sans-serif';
+  ctx.fillText(card.sub, VIEW_W / 2, 282);
+  ctx.restore();
+}
+
 export function drawButton(ctx, b, hover) {
   ctx.fillStyle = hover ? '#ff9100' : '#e65100';
   roundRect(ctx, b.x, b.y, b.w, b.h, 12);
@@ -718,12 +738,17 @@ export function drawEnd(ctx, g, buttons) {
   }
   ctx.fillStyle = '#ffd76a';
   ctx.font = 'bold 26px sans-serif';
-  ctx.fillText(`SCORE ${g.score}   •   ${g.distance} m`, VIEW_W / 2, 268);
+  ctx.fillText(`SCORE ${g.score}   •   ${g.distance} m`, VIEW_W / 2, 264);
   ctx.fillStyle = '#ffffff';
   ctx.font = '18px sans-serif';
-  ctx.fillText(`BEST ${g.best}${g.newBest ? '  —  NEW BEST!' : ''}`, VIEW_W / 2, 300);
+  ctx.fillText(`BEST ${g.best}${g.newBest ? '  —  NEW BEST!' : ''}`, VIEW_W / 2, 296);
+  if (g.combo && g.combo.best >= 4) {
+    ctx.fillStyle = '#ffd700';
+    ctx.font = '16px sans-serif';
+    ctx.fillText(`BEST COMBO STREAK: ${g.combo.best} PICKUPS`, VIEW_W / 2, 320);
+  }
   ctx.font = '15px sans-serif';
   ctx.fillStyle = '#ffe0b2';
-  ctx.fillText('Press R or click below to run again.', VIEW_W / 2, 330);
+  ctx.fillText('Press R or click below to run again.', VIEW_W / 2, 342);
   for (const b of buttons) drawButton(ctx, b, b.hover);
 }

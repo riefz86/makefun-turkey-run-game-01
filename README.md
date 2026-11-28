@@ -51,6 +51,13 @@ path. Three lives, one best score to beat — run again and run better.
 - **Acorns.** Golden-brown bonuses tucked into the kitchen and the
   woods, worth 150 points times the combo — the woods are where a
   careful turkey makes its fortune.
+- **Near misses.** A swinging blade or a rolling bale that sweeps
+  past within a whisker pays +25 points for the nerve of it — the
+  game rewards the turkey that cuts it close, not only the one that
+  plays it safe.
+- **Stage cards.** Each stage opens with a big gold card naming it,
+  and clearing one brings the card back with the news and the +500
+  points, fading as the next stage gets going.
 
 ## How to play
 
