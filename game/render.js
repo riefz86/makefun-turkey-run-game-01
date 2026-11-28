@@ -1,0 +1,495 @@
+// Everything the player sees: the farmyard, barn and kitchen backdrops,
+// the level's bushes, ovens, knives, corn and exit gate, the HUD, and
+// the title, pause and end screens. All art is drawn with canvas shapes.
+
+import { GROUND_Y, STAGE_INFO, VIEW_W, VIEW_H } from './levels.js';
+import { STATE_CHASE, STATE_SEARCH } from './farmer.js';
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+export function drawBackground(ctx, stageIndex, camX, time) {
+  const info = STAGE_INFO[stageIndex];
+  const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+  sky.addColorStop(0, info.skyTop);
+  sky.addColorStop(1, info.skyBottom);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  // Sun and drifting clouds.
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.arc(820 - camX * 0.02, 80, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < 3; i++) {
+    const cx = ((i * 340 + time * 8) % 1100) - 60 - camX * 0.05;
+    const cy = 60 + i * 42;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 52, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 34, cy + 6, 36, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (stageIndex === 0) drawFarmyardBackdrop(ctx, camX);
+  else if (stageIndex === 1) drawBarnBackdrop(ctx, camX);
+  else drawKitchenBackdrop(ctx, camX);
+
+  // Ground.
+  ctx.fillStyle = info.ground;
+  ctx.fillRect(0, GROUND_Y, VIEW_W, VIEW_H - GROUND_Y);
+  ctx.fillStyle = info.groundTop;
+  ctx.fillRect(0, GROUND_Y, VIEW_W, 10);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  for (let x = -((camX % 90) + 90); x < VIEW_W; x += 90) {
+    ctx.fillRect(x, GROUND_Y + 26, 46, 4);
+    ctx.fillRect(x + 24, GROUND_Y + 52, 30, 4);
+  }
+}
+
+function drawFarmyardBackdrop(ctx, camX) {
+  // Fence posts marching past, autumn trees, a red barn in the distance.
+  ctx.fillStyle = '#8a3d16';
+  for (let x = -((camX % 120) + 120); x < VIEW_W + 120; x += 120) {
+    ctx.fillRect(x, GROUND_Y - 64, 10, 64);
+  }
+  ctx.fillStyle = '#a34d1c';
+  ctx.fillRect(0, GROUND_Y - 58, VIEW_W, 8);
+  ctx.fillRect(0, GROUND_Y - 34, VIEW_W, 8);
+  // Barn silhouette.
+  const bx = 300 - camX * 0.3;
+  ctx.fillStyle = '#7a1f1a';
+  ctx.fillRect(bx, GROUND_Y - 190, 220, 190);
+  ctx.beginPath();
+  ctx.moveTo(bx - 14, GROUND_Y - 190);
+  ctx.lineTo(bx + 110, GROUND_Y - 250);
+  ctx.lineTo(bx + 234, GROUND_Y - 190);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f5e6c8';
+  ctx.fillRect(bx + 88, GROUND_Y - 120, 44, 120);
+  // Autumn trees.
+  for (const tx of [120, 700]) {
+    const x = tx - camX * 0.4;
+    ctx.fillStyle = '#5d3a1a';
+    ctx.fillRect(x, GROUND_Y - 130, 16, 130);
+    ctx.fillStyle = '#d97b29';
+    ctx.beginPath();
+    ctx.arc(x + 8, GROUND_Y - 160, 52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b5541e';
+    ctx.beginPath();
+    ctx.arc(x - 30, GROUND_Y - 130, 30, 0, Math.PI * 2);
+    ctx.arc(x + 44, GROUND_Y - 132, 28, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBarnBackdrop(ctx, camX) {
+  // Inside the barn: wooden beams, hanging lanterns, hay bales.
+  ctx.fillStyle = '#3d2716';
+  for (let x = -((camX % 240) + 240); x < VIEW_W + 240; x += 240) {
+    ctx.fillRect(x, 0, 26, GROUND_Y);
+  }
+  ctx.fillStyle = '#54301a';
+  ctx.fillRect(0, 120, VIEW_W, 18);
+  for (let i = 0; i < 3; i++) {
+    const lx = 180 + i * 320 - (camX % 320);
+    ctx.strokeStyle = '#2b1a0e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx, 150);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd76a';
+    ctx.beginPath();
+    ctx.arc(lx, 168, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,215,106,0.25)';
+    ctx.beginPath();
+    ctx.arc(lx, 168, 44, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#d9a441';
+  ctx.beginPath();
+  ctx.ellipse(760 - camX * 0.2, GROUND_Y - 30, 70, 34, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#b57f22';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(760 - camX * 0.2, GROUND_Y - 30, 46, 20, 0, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function drawKitchenBackdrop(ctx, camX) {
+  // The farmhouse kitchen: soft checkered tiles, a window, hanging pans.
+  ctx.fillStyle = '#efe4cb';
+  ctx.fillRect(0, 0, VIEW_W, GROUND_Y);
+  ctx.fillStyle = '#e2d2b2';
+  for (let y = 0; y < GROUND_Y; y += 46) {
+    for (let x = -((camX % 92) + 92); x < VIEW_W + 92; x += 46) {
+      if ((((x / 46) | 0) + ((y / 46) | 0)) % 2 === 0) ctx.fillRect(x, y, 46, 46);
+    }
+  }
+  // Window with the yard outside.
+  ctx.fillStyle = '#7a4a21';
+  ctx.fillRect(120 - camX * 0.15, 60, 170, 150);
+  ctx.fillStyle = '#a8d8f0';
+  ctx.fillRect(130 - camX * 0.15, 70, 150, 130);
+  ctx.fillStyle = '#f7b733';
+  ctx.beginPath();
+  ctx.arc(240 - camX * 0.15, 110, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#5d8a3a';
+  ctx.fillRect(130 - camX * 0.15, 168, 150, 32);
+  // Hanging pans.
+  for (const px of [520, 640, 760]) {
+    const x = px - camX * 0.2;
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 60);
+    ctx.stroke();
+    ctx.fillStyle = '#4a4a4a';
+    ctx.beginPath();
+    ctx.arc(x, 84, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6a6a6a';
+    ctx.beginPath();
+    ctx.arc(x, 84, 16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function drawLevel(ctx, level, time) {
+  // Exit gate at the far end. World coordinates: the caller already
+  // translated the canvas by the camera, so nothing subtracts camX here.
+  const gx = level.exitX;
+  ctx.fillStyle = '#f5e6c8';
+  ctx.fillRect(gx - 6, GROUND_Y - 150, 12, 150);
+  ctx.fillRect(gx + 60, GROUND_Y - 150, 12, 150);
+  ctx.fillStyle = '#2e7d32';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('FREEDOM', gx + 33, GROUND_Y - 160);
+  ctx.fillStyle = 'rgba(46,125,50,0.25)';
+  ctx.fillRect(gx, GROUND_Y - 150, 66, 150);
+
+  // Hay-bale platforms.
+  for (const p of level.platforms) {
+    ctx.fillStyle = '#d9a441';
+    roundRect(ctx, p.x, p.y, p.w, p.h, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#b57f22';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p.x + 10, p.y + 18);
+    ctx.lineTo(p.x + p.w - 10, p.y + 18);
+    ctx.moveTo(p.x + 10, p.y + 40);
+    ctx.lineTo(p.x + p.w - 10, p.y + 40);
+    ctx.stroke();
+  }
+
+  // Bushes.
+  for (const b of level.bushes) {
+    const bx = b.x;
+    ctx.fillStyle = '#2e7d32';
+    ctx.beginPath();
+    ctx.arc(bx + 22, GROUND_Y - 26, 26, 0, Math.PI * 2);
+    ctx.arc(bx + 55, GROUND_Y - 40, 32, 0, Math.PI * 2);
+    ctx.arc(bx + 88, GROUND_Y - 26, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#43a047';
+    ctx.beginPath();
+    ctx.arc(bx + 40, GROUND_Y - 34, 14, 0, Math.PI * 2);
+    ctx.arc(bx + 68, GROUND_Y - 30, 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ovens: squat hot boxes the turkey must jump clean over.
+  for (const o of level.ovens) {
+    const ox = o.x;
+    const glow = 0.5 + Math.sin(time * 5) * 0.2;
+    ctx.fillStyle = `rgba(255,120,20,${glow * 0.35})`;
+    ctx.fillRect(ox - 14, o.y - 14, o.w + 28, o.h + 14);
+    ctx.fillStyle = '#37474f';
+    roundRect(ctx, ox, o.y, o.w, o.h, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ff6d00';
+    roundRect(ctx, ox + 14, o.y + 34, o.w - 28, 44, 6);
+    ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath();
+    ctx.moveTo(ox + o.w / 2 - 13, o.y + 72);
+    ctx.quadraticCurveTo(ox + o.w / 2, o.y + 40, ox + o.w / 2 + 13, o.y + 72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#eceff1';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HOT OVEN', ox + o.w / 2, o.y + 20);
+  }
+
+  // Carving knives.
+  for (const k of level.knives) {
+    if (k.kind === 'swing') {
+      const angle = Math.sin(time * k.speed + k.phase) * 0.85;
+      const px = k.x;
+      const tipX = px + Math.sin(angle) * k.len;
+      const tipY = k.y + Math.cos(angle) * k.len;
+      // The gallows frame the blade hangs from: two posts and a rope.
+      ctx.fillStyle = '#5d4037';
+      ctx.fillRect(px - 78, k.y, 10, GROUND_Y - k.y);
+      ctx.fillRect(px + 68, k.y, 10, GROUND_Y - k.y);
+      ctx.strokeStyle = '#8d6e63';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px - 73, k.y + 4);
+      ctx.lineTo(px + 73, k.y + 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#5d4037';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(px, k.y);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.fillStyle = '#cfd8dc';
+      ctx.beginPath();
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#37474f';
+      ctx.fillRect(-9, -14, 18, 14);
+      ctx.restore();
+    } else {
+      const x = k.x + Math.sin(time * k.speed / 60 + k.offset) * k.range;
+      ctx.save();
+      ctx.translate(x, k.y + 13);
+      ctx.rotate(Math.sin(time * 3 + k.offset) * 0.08);
+      ctx.fillStyle = '#cfd8dc';
+      ctx.beginPath();
+      ctx.moveTo(-34, -6);
+      ctx.lineTo(22, -6);
+      ctx.lineTo(34, 0);
+      ctx.lineTo(22, 6);
+      ctx.lineTo(-34, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#37474f';
+      ctx.fillRect(-48, -5, 16, 10);
+      ctx.restore();
+    }
+  }
+
+  // Corn.
+  for (const c of level.corn) {
+    if (c.taken) continue;
+    const cx = c.x;
+    const cy = c.y + Math.sin(time * 3 + c.x) * 3;
+    ctx.fillStyle = '#fdd835';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 10, 14, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f9a825';
+    for (let i = -1; i <= 1; i++) {
+      ctx.fillRect(cx - 6 + i * 5, cy - 9, 2, 18);
+    }
+    ctx.fillStyle = '#7cb342';
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy + 10);
+    ctx.lineTo(cx + 8, cy + 10);
+    ctx.lineTo(cx, cy + 20);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawHeart(ctx, x, y, size, full) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 16, size / 16);
+  ctx.beginPath();
+  ctx.moveTo(0, 5);
+  ctx.bezierCurveTo(-9, -3, -6, -11, 0, -5);
+  ctx.bezierCurveTo(6, -11, 9, -3, 0, 5);
+  ctx.closePath();
+  ctx.fillStyle = full ? '#d92038' : 'rgba(255,255,255,0.25)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawHUD(ctx, g) {
+  // Top bar.
+  ctx.fillStyle = 'rgba(20,10,4,0.55)';
+  roundRect(ctx, 12, 10, VIEW_W - 24, 52, 12);
+  ctx.fill();
+
+  for (let i = 0; i < 3; i++) drawHeart(ctx, 38 + i * 30, 36, 22, i < g.lives);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`SCORE ${g.score}`, 140, 28);
+  ctx.font = '16px sans-serif';
+  ctx.fillStyle = '#ffd76a';
+  ctx.fillText(`BEST ${g.best}`, 140, 48);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText(`${g.distance} m`, VIEW_W / 2, 28);
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = '#ffd76a';
+  ctx.fillText(`CORN ${g.cornCollected}  •  STAGE ${g.stageIndex + 1}/3`, VIEW_W / 2, 48);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText(g.level ? g.stageName : '', VIEW_W - 28, 28);
+  ctx.font = '13px sans-serif';
+  ctx.fillStyle = '#ffd76a';
+  ctx.fillText(g.muted ? 'M: SOUND OFF' : 'M: SOUND ON', VIEW_W - 28, 48);
+
+  // Farmer state banner, on a dark pill so it reads over any backdrop.
+  let banner = null;
+  if (g.farmer && g.farmer.state === STATE_CHASE) {
+    banner = { label: g.farmer.cornered ? 'CORNERED! RUN!' : 'SPOTTED! RUN!', color: g.farmer.cornered ? '#ff1744' : '#ff9100', size: 24 };
+  } else if (g.farmer && g.farmer.state === STATE_SEARCH) {
+    banner = { label: 'THE FARMER IS SEARCHING… STAY HIDDEN!', color: '#ffd76a', size: 20 };
+  }
+  if (banner) {
+    ctx.font = `bold ${banner.size}px sans-serif`;
+    const w = ctx.measureText(banner.label).width + 36;
+    const by = 76 + Math.sin(g.time * 8) * 2;
+    ctx.fillStyle = 'rgba(20,10,4,0.65)';
+    roundRect(ctx, VIEW_W / 2 - w / 2, by, w, 36, 18);
+    ctx.fill();
+    ctx.fillStyle = banner.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(banner.label, VIEW_W / 2, by + 19);
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // Hint when the turkey stands by a bush.
+  if (g.nearBush && g.scene === 'play') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('HOLD ↓ TO HIDE IN THE BUSH', VIEW_W / 2, VIEW_H - 24);
+  }
+}
+
+export function drawButton(ctx, b, hover) {
+  ctx.fillStyle = hover ? '#ff9100' : '#e65100';
+  roundRect(ctx, b.x, b.y, b.w, b.h, 12);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd76a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+}
+
+function panel(ctx, x, y, w, h) {
+  ctx.fillStyle = 'rgba(20,10,4,0.72)';
+  roundRect(ctx, x, y, w, h, 18);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd76a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+export function drawTitle(ctx, g, buttons) {
+  ctx.fillStyle = 'rgba(20,10,4,0.35)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(ctx, 130, 58, 700, 424);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd76a';
+  ctx.font = 'bold 54px sans-serif';
+  ctx.fillText('GOBBLE RUN', VIEW_W / 2, 128);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText("A turkey's Thanksgiving escape", VIEW_W / 2, 164);
+  ctx.font = '16px sans-serif';
+  ctx.fillStyle = '#ffe0b2';
+  ctx.fillText('Thanksgiving is coming. You are the dinner.', VIEW_W / 2, 196);
+  ctx.fillText('Outrun the farmer, dodge the oven and the carving knife,', VIEW_W / 2, 220);
+  ctx.fillText('hide in the bushes — and make it out the back door!', VIEW_W / 2, 242);
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('← → / A D run   •   SPACE jump   •   ↓ hide in a bush', VIEW_W / 2, 282);
+  ctx.fillText('Grab corn for points. Three stages: farmyard, barn, kitchen.', VIEW_W / 2, 306);
+  ctx.font = '15px sans-serif';
+  ctx.fillStyle = '#ffd76a';
+  ctx.fillText(`BEST SCORE: ${g.best}`, VIEW_W / 2, 336);
+  for (const b of buttons) drawButton(ctx, b, b.hover);
+}
+
+export function drawPaused(ctx, buttons) {
+  ctx.fillStyle = 'rgba(20,10,4,0.55)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(ctx, 280, 150, 400, 240);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 36px sans-serif';
+  ctx.fillText('PAUSED', VIEW_W / 2, 210);
+  ctx.font = '16px sans-serif';
+  ctx.fillStyle = '#ffe0b2';
+  ctx.fillText('The farmer waits for no turkey…', VIEW_W / 2, 244);
+  for (const b of buttons) drawButton(ctx, b, b.hover);
+}
+
+export function drawEnd(ctx, g, buttons) {
+  ctx.fillStyle = g.scene === 'escaped' ? 'rgba(10,40,10,0.55)' : 'rgba(40,5,5,0.6)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(ctx, 180, 84, 600, 372);
+  ctx.textAlign = 'center';
+  if (g.scene === 'escaped') {
+    ctx.fillStyle = '#7CFC00';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText('YOU ESCAPED!', VIEW_W / 2, 148);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Out the back door and into the woods —', VIEW_W / 2, 190);
+    ctx.fillText('no Thanksgiving dinner for you this year!', VIEW_W / 2, 216);
+  } else {
+    ctx.fillStyle = '#ff5252';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText('CAUGHT!', VIEW_W / 2, 148);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '20px sans-serif';
+    ctx.fillText('The farmer has you. The oven is already warm…', VIEW_W / 2, 190);
+    ctx.fillText('But every turkey deserves a second run.', VIEW_W / 2, 216);
+  }
+  ctx.fillStyle = '#ffd76a';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText(`SCORE ${g.score}   •   ${g.distance} m`, VIEW_W / 2, 268);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '18px sans-serif';
+  ctx.fillText(`BEST ${g.best}${g.newBest ? '  —  NEW BEST!' : ''}`, VIEW_W / 2, 300);
+  ctx.font = '15px sans-serif';
+  ctx.fillStyle = '#ffe0b2';
+  ctx.fillText('Press R or click below to run again.', VIEW_W / 2, 330);
+  for (const b of buttons) drawButton(ctx, b, b.hover);
+}

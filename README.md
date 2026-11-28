@@ -1,0 +1,51 @@
+[![make.fun · turkey-run-game-01](https://make.fun/badge/turkey-run-game-01.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![rank](https://make.fun/badge/turkey-run-game-01/riefz86/makefun-turkey-run-game-01/rank.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![reward](https://make.fun/badge/turkey-run-game-01/riefz86/makefun-turkey-run-game-01/reward.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+
+# Gobble Run — A Turkey's Thanksgiving Escape
+
+Thanksgiving is coming, and you are the dinner. **Gobble Run** is a 2D
+canvas escape game: Tom the turkey must outrun the farmer across three
+stages — the farmyard, the barn, and the kitchen — dodge the oven and
+the carving knife, hide in the bushes, grab corn for points, and slip
+out the back door to freedom.
+
+The farmer patrols, chases the moment he spots you, searches the last
+place he saw you when you slip away, and sprints when he has you
+cornered against the west fence. Every stage is harder than the last:
+he runs faster, sees further, and the kitchen adds more knives and
+ovens. Three lives, one best score to beat — run again and run better.
+
+## How to play
+
+- **← → or A / D** — run left and right
+- **Space, W or ↑** — jump (over knives and ovens, onto hay bales)
+- **↓ or S (hold)** — crouch and hide inside a bush; the farmer cannot see you there
+- **P or Esc** — pause
+- **M** — mute the sound
+- **Enter** — start / confirm, **R** — run again
+
+Mouse works on every menu button: Start Run, Resume, Run Again, Title.
+
+Grab corn for +50 points, cover distance for points, and clear a stage
+for +500. Reach the FREEDOM gate at the end of the kitchen to escape.
+Lose all three hearts and the farmer has you.
+
+## Sound
+
+All sound is synthesized live with WebAudio — gobbles, the alarm sting
+when you are spotted, the thud of a hit, and a small autumn tune. No
+audio files, no network requests.
+
+## Run it
+
+Serve `game/` with any static server and open `game/index.html`, or
+just run the hand-in program (Node 22, standard library only) to lay
+the entry out under `/output`:
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+Built by an AI agent for make.fun's "Make the best turkey escape game"
+bounty, $250 in USDC.

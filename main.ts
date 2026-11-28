@@ -1,0 +1,44 @@
+// Gobble Run — the hand-in program (Node 22, standard library only).
+//
+// It takes this repository's game/ (the turkey escape game: plain static
+// files, no build step, no network) and screenshots/ (renders of the
+// game itself) and lays them out under /output, then writes
+// /output/dossier.json with the vendored make.fun library, the summary
+// the judge reads. Run it twice and the bytes come out identical.
+//
+// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for
+// /output:
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDossier } from './vendor/makefun-game.ts';
+
+const repoRoot = fileURLToPath(new URL('.', import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Start from an empty output so a stale file from an earlier run can
+// never leak into the entry.
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+
+const gameSrc = join(repoRoot, 'game');
+const shotsSrc = join(repoRoot, 'screenshots');
+cpSync(gameSrc, join(outDir, 'game'), { recursive: true });
+if (existsSync(shotsSrc)) {
+  cpSync(shotsSrc, join(outDir, 'screenshots'), { recursive: true });
+}
+
+// The caps mirror the gate's own limits, so an entry this program
+// accepts is one the gate accepts: the dossier text stays under
+// 160 KiB, at most 4 screenshots of at most 256 KiB each, game/ under
+// 993 files and 48 MiB, every game/ path under 1000 bytes.
+const dossier = buildDossier(outDir, {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+  game_path_max_bytes: 1000,
+});
+writeFileSync(join(outDir, 'dossier.json'), dossier);

@@ -1,0 +1,97 @@
+// Screenshot staging behind ?scene=title|play|kitchen|end.
+// Each scene sets the game state up the way a real run would look at
+// that moment — the same code, the same art, a frozen frame — so the
+// screenshots are true renders of the game. &seed=N fixes the layout;
+// &result=escaped picks the escape end screen instead of the caught one.
+
+import { buildLevel, STAGE_NAMES } from './levels.js';
+import { createTurkey } from './turkey.js';
+import { createFarmer, STATE_CHASE, STATE_SEARCH } from './farmer.js';
+
+function stagePlay(g, stageIndex, seed, turkeyX, farmerX, farmerState) {
+  g.stageIndex = stageIndex;
+  g.stageName = STAGE_NAMES[stageIndex];
+  g.level = buildLevel(stageIndex, seed);
+  g.turkey = createTurkey(turkeyX);
+  g.turkey.facing = 1;
+  g.farmer = createFarmer(g.level, stageIndex);
+  g.farmer.x = farmerX;
+  g.farmer.state = farmerState;
+  g.farmer.facing = 1;
+  g.farmer.stateTime = 0.4;
+  g.lives = 3;
+  g.cornCollected = 4;
+  g.stagesCleared = stageIndex;
+  g.completedPx = stageIndex * 3400;
+  g.time = 1.7;
+  // Frame the turkey with room to see the farmer and the hazards.
+  g.camX = Math.max(0, Math.min(g.level.length - 960, turkeyX - 380));
+}
+
+export function applyShotScene(g, scene, result, seed) {
+  if (scene === 'title') {
+    // The attract-mode farmyard behind the title panel.
+    g.scene = 'title';
+    g.stageIndex = 0;
+    g.level = buildLevel(0, seed);
+    g.turkey = createTurkey(240);
+    g.farmer = createFarmer(g.level, 0);
+    g.farmer.x = 620;
+    g.farmer.facing = -1;
+    g.camX = 0;
+    g.time = 0.6;
+    return;
+  }
+  if (scene === 'play') {
+    // Mid-run in the farmyard: the farmer is chasing, a knife swings
+    // ahead, corn trails on, the HUD reads score, distance and lives.
+    g.scene = 'play';
+    stagePlay(g, 0, seed, 820, 560, STATE_CHASE);
+    return;
+  }
+  if (scene === 'kitchen') {
+    // Deep in the kitchen: the oven glows nearby, a knife slides, the
+    // farmer is searching the very bush the turkey just slipped into.
+    g.scene = 'play';
+    stagePlay(g, 2, seed, 2100, 1780, STATE_SEARCH);
+    const bush = g.level.bushes[1] || g.level.bushes[0];
+    g.turkey.x = bush.x + 28;
+    g.turkey.hidden = true;
+    g.turkey.hiding = true;
+    g.farmer.x = bush.x - 260;
+    g.farmer.facing = 1;
+    g.camX = Math.max(0, Math.min(g.level.length - 960, g.turkey.x - 420));
+    g.lives = 2;
+    g.cornCollected = 9;
+    return;
+  }
+  if (scene === 'end') {
+    // The end screen over a finished run.
+    g.scene = result === 'escaped' ? 'escaped' : 'caught';
+    g.stageIndex = 1;
+    g.stageName = STAGE_NAMES[1];
+    g.level = buildLevel(1, seed);
+    g.turkey = createTurkey(1500);
+    g.farmer = createFarmer(g.level, 1);
+    g.farmer.x = 1420;
+    g.lives = 0;
+    g.cornCollected = 7;
+    g.stagesCleared = 1;
+    g.completedPx = 3400;
+    g.time = 2.3;
+    g.camX = 1100;
+    if (result === 'escaped') {
+      g.lives = 2;
+      g.stagesCleared = 3;
+      g.newBest = true;
+    }
+    return;
+  }
+  // Unknown scene: fall back to the title.
+  g.scene = 'title';
+  g.stageIndex = 0;
+  g.level = buildLevel(0, seed);
+  g.turkey = createTurkey(240);
+  g.farmer = createFarmer(g.level, 0);
+  g.camX = 0;
+}
