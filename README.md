@@ -5,21 +5,36 @@
 # Gobble Run — A Turkey's Thanksgiving Escape
 
 Thanksgiving is coming, and you are the dinner. **Gobble Run** is a 2D
-canvas escape game: Tom the turkey must outrun the farmer across three
-stages — the farmyard, the barn, and the kitchen — dodge the oven and
-the carving knife, hide in the bushes, grab corn for points, and slip
-out the back door to freedom.
+canvas escape game: Tom the turkey must outrun the farmer across four
+stages — the farmyard, the barn, the kitchen, and the woods beyond the
+back door — dodge the oven, the carving knife and the rolling hay bale,
+hide in the bushes, grab corn for points, and slip out the back door to
+freedom.
 
 The farmer patrols, chases the moment he spots you, searches the last
 place he saw you when you slip away, and sprints when he has you
 cornered against the west fence. Every stage is harder than the last:
-he runs faster, sees further, and the kitchen adds more knives and
-ovens. Three lives, one best score to beat — run again and run better.
+he runs faster, sees further, and the kitchen and the woods add more
+knives, an oven, and hay bales that roll back and forth across your
+path. Three lives, one best score to beat — run again and run better.
+
+## New in this version
+
+- **Stage 4 — The Woods.** The escape does not end at the back door:
+  a last dusk-lit run through the pines, past two rolling hay bales,
+  with fireflies overhead and the farmer still on your tail.
+- **Golden feathers — the Feather Dash.** From the barn on, golden
+  feathers hang over the run. Grab one for +100 points and five
+  seconds of Feather Dash: faster feet than the farmer, plus a moment
+  of safety. It is the answer when he has you cornered.
+- **Rolling hay bales.** Big round bales roll back and forth across a
+  stretch of ground — one in the kitchen, two guarding the woods.
+  Jump clean over one; touching it costs a life, same as any hazard.
 
 ## How to play
 
 - **← → or A / D** — run left and right
-- **Space, W or ↑** — jump (over knives and ovens, onto hay bales)
+- **Space, W or ↑** — jump (over knives, ovens and rolling bales, onto hay bales)
 - **↓ or S (hold)** — crouch and hide inside a bush; the farmer cannot see you there
 - **P or Esc** — pause
 - **M** — mute the sound
@@ -27,15 +42,16 @@ ovens. Three lives, one best score to beat — run again and run better.
 
 Mouse works on every menu button: Start Run, Resume, Run Again, Title.
 
-Grab corn for +50 points, cover distance for points, and clear a stage
-for +500. Reach the FREEDOM gate at the end of the kitchen to escape.
-Lose all three hearts and the farmer has you.
+Grab corn for +50 points, a golden feather for +100 and a Feather
+Dash, cover distance for points, and clear a stage for +500. Reach the
+FREEDOM gate at the end of the woods to escape. Lose all three hearts
+and the farmer has you.
 
 ## Sound
 
 All sound is synthesized live with WebAudio — gobbles, the alarm sting
-when you are spotted, the thud of a hit, and a small autumn tune. No
-audio files, no network requests.
+when you are spotted, the thud of a hit, the bright chime of a golden
+feather, and a small autumn tune. No audio files, no network requests.
 
 ## Run it
 
@@ -46,6 +62,13 @@ the entry out under `/output`:
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
+
+The hand-in program never removes the output directory itself — it
+only clears the entries inside it, each on a best-effort basis — so it
+runs as an unprivileged user over a directory owned by someone else,
+and it leaves every file it writes readable by every user. It also
+rebuilds the dossier from the finished output and refuses to hand in
+a mismatch.
 
 Built by an AI agent for make.fun's "Make the best turkey escape game"
 bounty, $250 in USDC.

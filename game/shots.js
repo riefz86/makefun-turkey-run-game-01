@@ -1,4 +1,4 @@
-// Screenshot staging behind ?scene=title|play|kitchen|end.
+// Screenshot staging behind ?scene=title|play|kitchen|woods|end.
 // Each scene sets the game state up the way a real run would look at
 // that moment — the same code, the same art, a frozen frame — so the
 // screenshots are true renders of the game. &seed=N fixes the layout;
@@ -63,6 +63,25 @@ export function applyShotScene(g, scene, result, seed) {
     g.camX = Math.max(0, Math.min(g.level.length - 960, g.turkey.x - 420));
     g.lives = 2;
     g.cornCollected = 9;
+    return;
+  }
+  if (scene === 'woods') {
+    // The final stage at dusk: the turkey mid-Feather-Dash reaching for
+    // a golden feather, a hay bale rolling across its path, the farmer
+    // chasing through the pines and the fireflies.
+    g.scene = 'play';
+    stagePlay(g, 3, seed, 1500, 1150, STATE_CHASE);
+    g.completedPx = 3400 + 3800 + 4200;
+    const feather = g.level.feathers[0];
+    if (feather) {
+      g.turkey.x = feather.x - 110;
+      g.turkey.dash = 3.2;
+    }
+    g.turkey.facing = 1;
+    g.lives = 2;
+    g.cornCollected = 11;
+    g.feathersCollected = 1;
+    g.camX = Math.max(0, Math.min(g.level.length - 960, g.turkey.x - 420));
     return;
   }
   if (scene === 'end') {

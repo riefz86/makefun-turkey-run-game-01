@@ -28,9 +28,12 @@ export function createFarmer(level, stageIndex) {
     stateTime: 0,
     stepTime: 0,
     cornered: false,
-    // The farmer gets faster and sharper-eyed every stage.
+    // The farmer gets faster and sharper-eyed every stage — but his
+    // chase stays a stride slower than the turkey's run, so a clean run
+    // can always outpace him. The Feather Dash is the answer for the
+    // moments he has the turkey cornered instead.
     patrolSpeed: 70 + stageIndex * 12,
-    chaseSpeed: 228 + stageIndex * 16,
+    chaseSpeed: 228 + stageIndex * 12,
     vision: 320 + stageIndex * 25,
   };
 }

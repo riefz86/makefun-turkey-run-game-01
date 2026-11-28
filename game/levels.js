@@ -1,19 +1,28 @@
-// Stage definitions for Gobble Run: three places the turkey must cross,
-// each harder than the last — the farmyard, the barn, then the kitchen.
-// A level is plain data: ground, hay-bale platforms to jump on, bushes to
-// hide in, ovens and carving knives to dodge, corn to grab, and the gate
-// at the far end that leads to the next stage.
+// Stage definitions for Gobble Run: four places the turkey must cross,
+// each harder than the last — the farmyard, the barn, the kitchen, and
+// the woods beyond the back door. A level is plain data: ground, hay-bale
+// platforms to jump on, bushes to hide in, ovens and carving knives to
+// dodge, corn to grab, golden feathers that lend a burst of speed, hay
+// bales that roll along the ground, and the gate at the far end that
+// leads to the next stage.
 
 export const VIEW_W = 960;
 export const VIEW_H = 540;
 export const GROUND_Y = 470;
 
-export const STAGE_NAMES = ['The Farmyard', 'The Barn', 'The Kitchen'];
+// A golden feather is worth 100 points and lends the turkey a
+// five-second Feather Dash: faster feet and a moment of safety from
+// whatever is chasing it.
+export const FEATHER_POINTS = 100;
+export const DASH_SECONDS = 5;
+export const DASH_SPEED = 1.45;
+
+export const STAGE_NAMES = ['The Farmyard', 'The Barn', 'The Kitchen', 'The Woods'];
 
 export const STAGE_INFO = [
   {
     name: 'The Farmyard',
-    sub: 'Stage 1 of 3 — outrun the farmer across the yard',
+    sub: 'Stage 1 of 4 — outrun the farmer across the yard',
     skyTop: '#f7b733',
     skyBottom: '#fc4a1a',
     ground: '#7a4a21',
@@ -21,7 +30,7 @@ export const STAGE_INFO = [
   },
   {
     name: 'The Barn',
-    sub: 'Stage 2 of 3 — slip through the barn, mind the knives',
+    sub: 'Stage 2 of 4 — slip through the barn, mind the knives',
     skyTop: '#8e2de2',
     skyBottom: '#4a00e0',
     ground: '#5d3a1a',
@@ -29,11 +38,19 @@ export const STAGE_INFO = [
   },
   {
     name: 'The Kitchen',
-    sub: 'Stage 3 of 3 — past the oven, out the back door!',
+    sub: 'Stage 3 of 4 — past the oven, out the back door!',
     skyTop: '#f12711',
     skyBottom: '#f5af19',
     ground: '#6b3f2a',
     groundTop: '#8a5a3c',
+  },
+  {
+    name: 'The Woods',
+    sub: 'Stage 4 of 4 — into the woods, home free at last!',
+    skyTop: '#1c2b4a',
+    skyBottom: '#e07840',
+    ground: '#3d2b1a',
+    groundTop: '#5a4026',
   },
 ];
 
@@ -50,19 +67,28 @@ export function mulberry32(seed) {
   };
 }
 
-// Build one stage's level. stageIndex 0, 1 or 2. seed picks the layout.
+// Where a rolling hay bale is at a given moment: it rolls back and
+// forth around its centre, so the main loop and the renderer agree on
+// its position from the same clock.
+export function baleX(bale, time) {
+  return bale.centre + Math.sin(time * bale.speed + bale.phase) * bale.range;
+}
+
+// Build one stage's level. stageIndex 0, 1, 2 or 3. seed picks the layout.
 export function buildLevel(stageIndex, seed) {
   const rand = mulberry32(seed);
   const length = 3400 + stageIndex * 400;
-  const knives = stageIndex + 2; // 2, 3, 4 swinging/sliding knives
-  const bushes = 5 - stageIndex; // 5, 4, 3 hiding spots
-  const cornCount = 14;
+  const knives = stageIndex + 2; // 2, 3, 4, 5 swinging/sliding knives
+  const bushes = Math.max(2, 5 - stageIndex); // 5, 4, 3, 2 hiding spots
+  const cornCount = 14 + stageIndex;
 
   const platforms = [];
   const corn = [];
   const bushList = [];
   const knifeList = [];
   const ovenList = [];
+  const featherList = [];
+  const baleList = [];
 
   // Hay-bale platforms to hop across, spaced through the level.
   for (let i = 0; i < 6; i++) {
@@ -89,11 +115,39 @@ export function buildLevel(stageIndex, seed) {
   }
 
   // Ovens: squat glowing boxes, low enough to jump over, spread through
-  // the later stages so the turkey must time its hops. Touching one
-  // burns a life away.
+  // the middle stages so the turkey must time its hops. Touching one
+  // burns a life away. The woods have no ovens — only what rolls there.
   const ovenXs = stageIndex === 2 ? [1500, 2900] : stageIndex === 1 ? [2000] : [];
   for (const x of ovenXs) {
     ovenList.push({ x, y: GROUND_Y - 90, w: 130, h: 90 });
+  }
+
+  // Golden feathers: one appears from the barn on, more the further the
+  // turkey gets. Grab one for points and a Feather Dash — the burst of
+  // speed that gets the turkey past the farmer when he closes in.
+  const featherCount = stageIndex; // 0, 1, 2, 3
+  for (let i = 0; i < featherCount; i++) {
+    const x = 1100 + i * ((length - 2000) / featherCount) + rand() * 100;
+    const onBale = i % 2 === 0;
+    featherList.push({ x, y: onBale ? GROUND_Y - 110 : GROUND_Y - 40, taken: false });
+  }
+
+  // Rolling hay bales: big round bales that roll back and forth across
+  // a stretch of ground. They show up in the kitchen and own the woods,
+  // where two of them guard the last run to the gate. Jump clean over
+  // one — touching it costs a life, same as any hazard.
+  const baleCentres = stageIndex === 3 ? [1500, 3100] : stageIndex === 2 ? [2300] : [];
+  for (const centre of baleCentres) {
+    baleList.push({
+      centre,
+      x: centre,
+      y: GROUND_Y - 70,
+      w: 84,
+      h: 70,
+      range: 220 + stageIndex * 40,
+      speed: 0.55 + stageIndex * 0.08,
+      phase: rand() * 6.28,
+    });
   }
 
   // Corn kernels: a trail to follow, some up on the hay bales.
@@ -110,6 +164,8 @@ export function buildLevel(stageIndex, seed) {
     bushes: bushList,
     knives: knifeList,
     ovens: ovenList,
+    feathers: featherList,
+    bales: baleList,
     corn,
     spawnX: 80,
     exitX: length - 90,

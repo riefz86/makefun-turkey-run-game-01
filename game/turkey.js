@@ -2,7 +2,7 @@
 // a bush. Drawn entirely with canvas shapes — a brown body, a fanned
 // tail, a red wattle, and very worried eyes.
 
-import { GROUND_Y } from './levels.js';
+import { GROUND_Y, DASH_SPEED } from './levels.js';
 
 export const TURKEY_W = 46;
 export const TURKEY_H = 56;
@@ -23,6 +23,9 @@ export function createTurkey(spawnX) {
     hidden: false,
     hiding: false,
     invulnerable: 0,
+    // Seconds of Feather Dash left: a golden feather sets this, and
+    // while it runs the turkey is faster than the farmer.
+    dash: 0,
     stepTime: 0,
     squash: 0,
   };
@@ -55,7 +58,7 @@ export function updateTurkey(t, input, level, dt) {
   if (t.hiding) move = 0;
   if (move !== 0) t.facing = move;
 
-  const targetVx = move * RUN_SPEED;
+  const targetVx = move * RUN_SPEED * (t.dash > 0 ? DASH_SPEED : 1);
   t.vx += (targetVx - t.vx) * Math.min(1, dt * 14);
 
   if (input.wasPressed('jump') && t.onGround && !t.hiding) {
@@ -94,6 +97,7 @@ export function updateTurkey(t, input, level, dt) {
   if (t.onGround && Math.abs(t.vx) > 20) t.stepTime += dt * Math.abs(t.vx) / 40;
   if (t.squash > 0) t.squash = Math.max(0, t.squash - dt * 4);
   if (t.invulnerable > 0) t.invulnerable -= dt;
+  if (t.dash > 0) t.dash = Math.max(0, t.dash - dt);
   return events;
 }
 
@@ -126,6 +130,15 @@ export function drawTurkey(ctx, t, time) {
   // Blinking while invulnerable after a hit.
   if (t.invulnerable > 0 && Math.floor(time * 12) % 2 === 0) ctx.globalAlpha = 0.35;
   if (t.hidden) ctx.globalAlpha = 0.55;
+
+  // A golden shimmer around the turkey while a Feather Dash runs.
+  if (t.dash > 0) {
+    const glow = 0.25 + Math.sin(time * 10) * 0.1;
+    ctx.fillStyle = `rgba(255,215,0,${glow})`;
+    ctx.beginPath();
+    ctx.ellipse(t.x + t.w / 2, t.y + t.h / 2, 36, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const bob = t.onGround && Math.abs(t.vx) > 20 ? Math.abs(Math.sin(t.stepTime)) * 3 : 0;
   const squashY = 1 - t.squash * 0.12;

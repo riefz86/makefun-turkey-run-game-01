@@ -1,10 +1,11 @@
 // Gobble Run — boot, the one game loop, and the scene machine.
-// Scenes: title, play, paused, caught, escaped. The turkey runs three
-// stages (farmyard, barn, kitchen); the farmer chases, searches and
-// corners; the oven and the carving knife cost a life; corn scores.
-// ?scene=title|play|kitchen|end stages a frozen scene for screenshots.
+// Scenes: title, play, paused, caught, escaped. The turkey runs four
+// stages (farmyard, barn, kitchen, woods); the farmer chases, searches
+// and corners; the oven, the carving knife and the rolling hay bale
+// cost a life; corn scores, and a golden feather lends a Feather Dash.
+// ?scene=title|play|kitchen|woods|end stages a frozen scene for screenshots.
 
-import { buildLevel, distanceMetres, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
+import { baleX, buildLevel, distanceMetres, DASH_SECONDS, FEATHER_POINTS, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
 import { createInput } from './input.js';
 import { createTurkey, updateTurkey, drawTurkey, turkeyRect } from './turkey.js';
 import { createFarmer, updateFarmer, drawFarmer, farmerRect, STATE_CHASE } from './farmer.js';
@@ -52,6 +53,7 @@ const g = {
   farmer: null,
   lives: 3,
   cornCollected: 0,
+  feathersCollected: 0,
   stagesCleared: 0,
   completedPx: 0,
   distance: 0,
@@ -68,7 +70,7 @@ const g = {
 
 function recomputeScore() {
   g.distance = distanceMetres(g.completedPx + (g.turkey ? g.turkey.x : 0));
-  g.score = g.distance * 10 + g.cornCollected * 50 + g.stagesCleared * 500;
+  g.score = g.distance * 10 + g.cornCollected * 50 + g.feathersCollected * FEATHER_POINTS + g.stagesCleared * 500;
 }
 
 function startStage(index) {
@@ -85,6 +87,7 @@ function startStage(index) {
 function startGame() {
   g.lives = 3;
   g.cornCollected = 0;
+  g.feathersCollected = 0;
   g.stagesCleared = 0;
   g.completedPx = 0;
   g.newBest = false;
@@ -171,6 +174,22 @@ function update(dt) {
     }
   }
 
+  // Golden feathers: points and a Feather Dash — five seconds of
+  // faster feet, plus a moment of safety from the farmer.
+  for (const feather of level.feathers) {
+    if (feather.taken) continue;
+    const dx = feather.x - (t.x + t.w / 2);
+    const dy = feather.y - (t.y + t.h / 2);
+    if (dx * dx + dy * dy < 34 * 34) {
+      feather.taken = true;
+      g.feathersCollected += 1;
+      t.dash = DASH_SECONDS;
+      t.invulnerable = Math.max(t.invulnerable, 1);
+      audio.feather();
+      setStatus('Golden feather! Feather Dash — run!');
+    }
+  }
+
   const tr = turkeyRect(t);
 
   // The farmer catches the turkey.
@@ -182,6 +201,16 @@ function update(dt) {
     if (overlaps(tr, o)) hurtTurkey(o.x + o.w / 2);
   }
   if (g.scene !== 'play') return;
+
+  // The rolling hay bales: they roll back and forth, and touching one
+  // costs a life. Jump clean over them.
+  for (const bale of level.bales) {
+    bale.x = baleX(bale, g.time);
+    if (overlaps(tr, { x: bale.x - 6, y: bale.y, w: bale.w - 12, h: bale.h })) {
+      hurtTurkey(bale.x + bale.w / 2);
+    }
+    if (g.scene !== 'play') return;
+  }
 
   // The carving knives cut.
   for (const k of level.knives) {
@@ -204,7 +233,7 @@ function update(dt) {
     g.stagesCleared += 1;
     g.completedPx += level.length;
     audio.win();
-    if (g.stageIndex >= 2) {
+    if (g.stageIndex >= STAGE_NAMES.length - 1) {
       recomputeScore();
       endRun(true);
     } else {

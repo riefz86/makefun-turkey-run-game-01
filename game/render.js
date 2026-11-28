@@ -2,7 +2,7 @@
 // the level's bushes, ovens, knives, corn and exit gate, the HUD, and
 // the title, pause and end screens. All art is drawn with canvas shapes.
 
-import { GROUND_Y, STAGE_INFO, VIEW_W, VIEW_H } from './levels.js';
+import { baleX, GROUND_Y, STAGE_INFO, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
 import { STATE_CHASE, STATE_SEARCH } from './farmer.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -23,24 +23,28 @@ export function drawBackground(ctx, stageIndex, camX, time) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-  // Sun and drifting clouds.
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath();
-  ctx.arc(820 - camX * 0.02, 80, 34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (let i = 0; i < 3; i++) {
-    const cx = ((i * 340 + time * 8) % 1100) - 60 - camX * 0.05;
-    const cy = 60 + i * 42;
+  // Sun and drifting clouds — the woods stage draws its own moon
+  // and fireflies instead, so it skips these.
+  if (stageIndex !== 3) {
+    ctx.fillStyle = '#fff3c4';
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 52, 16, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + 34, cy + 6, 36, 12, 0, 0, Math.PI * 2);
+    ctx.arc(820 - camX * 0.02, 80, 34, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 3; i++) {
+      const cx = ((i * 340 + time * 8) % 1100) - 60 - camX * 0.05;
+      const cy = 60 + i * 42;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 52, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 34, cy + 6, 36, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   if (stageIndex === 0) drawFarmyardBackdrop(ctx, camX);
   else if (stageIndex === 1) drawBarnBackdrop(ctx, camX);
-  else drawKitchenBackdrop(ctx, camX);
+  else if (stageIndex === 2) drawKitchenBackdrop(ctx, camX);
+  else drawWoodsBackdrop(ctx, camX, time);
 
   // Ground.
   ctx.fillStyle = info.ground;
@@ -165,6 +169,45 @@ function drawKitchenBackdrop(ctx, camX) {
     ctx.fillStyle = '#6a6a6a';
     ctx.beginPath();
     ctx.arc(x, 84, 16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawWoodsBackdrop(ctx, camX, time) {
+  // The woods at dusk: a low moon, pine silhouettes, and fireflies
+  // drifting over the last stretch of the run.
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.arc(150 - camX * 0.02, 76, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,243,196,0.25)';
+  ctx.beginPath();
+  ctx.arc(150 - camX * 0.02, 76, 44, 0, Math.PI * 2);
+  ctx.fill();
+  // Pine trees, near and far.
+  for (const [tx, s, color] of [[180, 1, '#1d3319'], [520, 1.25, '#24401f'], [860, 0.9, '#1d3319']]) {
+    const x = tx - camX * 0.3;
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 5, GROUND_Y - 90 * s, 10, 90 * s);
+    for (let i = 0; i < 3; i++) {
+      const w = (90 - i * 22) * s;
+      const y = GROUND_Y - (60 + i * 48) * s;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, y);
+      ctx.lineTo(x, y - 52 * s);
+      ctx.lineTo(x + w / 2, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  // Fireflies.
+  for (let i = 0; i < 7; i++) {
+    const fx = ((i * 173 + time * 12) % 1000) - camX * 0.15;
+    const fy = 120 + ((i * 67) % 220) + Math.sin(time * 2 + i) * 12;
+    const glow = 0.4 + Math.sin(time * 3 + i * 2) * 0.3;
+    ctx.fillStyle = `rgba(255,235,120,${glow})`;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -315,6 +358,66 @@ export function drawLevel(ctx, level, time) {
     ctx.closePath();
     ctx.fill();
   }
+
+  // Golden feathers: glowing, bobbing, worth a dash.
+  for (const feather of level.feathers) {
+    if (feather.taken) continue;
+    const fx = feather.x;
+    const fy = feather.y + Math.sin(time * 3 + feather.x) * 4;
+    const glow = 0.3 + Math.sin(time * 4) * 0.12;
+    ctx.fillStyle = `rgba(255,215,0,${glow})`;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(-0.5 + Math.sin(time * 2 + feather.x) * 0.12);
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 6, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff8dc';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 3, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#b8860b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(0, 16);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Rolling hay bales: big round bales turning as they roll.
+  for (const bale of level.bales) {
+    const bx = baleX(bale, time);
+    const by = bale.y + bale.h / 2;
+    const r = bale.h / 2;
+    const roll = time * bale.speed * 2;
+    ctx.fillStyle = '#d9a441';
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#b57f22';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(bx, by, r - 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(bx, by, r - 16, 0, Math.PI * 2);
+    ctx.stroke();
+    // Spokes, so the roll reads at a glance.
+    ctx.strokeStyle = '#8a6d1f';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = roll + (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a) * (r - 4), by + Math.sin(a) * (r - 4));
+      ctx.stroke();
+    }
+  }
 }
 
 function drawHeart(ctx, x, y, size, full) {
@@ -357,7 +460,7 @@ export function drawHUD(ctx, g) {
   ctx.fillText(`${g.distance} m`, VIEW_W / 2, 28);
   ctx.font = '14px sans-serif';
   ctx.fillStyle = '#ffd76a';
-  ctx.fillText(`CORN ${g.cornCollected}  •  STAGE ${g.stageIndex + 1}/3`, VIEW_W / 2, 48);
+  ctx.fillText(`CORN ${g.cornCollected}  •  FEATHER ${g.feathersCollected}  •  STAGE ${g.stageIndex + 1}/${STAGE_NAMES.length}`, VIEW_W / 2, 48);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffffff';
@@ -369,7 +472,9 @@ export function drawHUD(ctx, g) {
 
   // Farmer state banner, on a dark pill so it reads over any backdrop.
   let banner = null;
-  if (g.farmer && g.farmer.state === STATE_CHASE) {
+  if (g.turkey && g.turkey.dash > 0) {
+    banner = { label: 'FEATHER DASH!', color: '#ffd700', size: 24 };
+  } else if (g.farmer && g.farmer.state === STATE_CHASE) {
     banner = { label: g.farmer.cornered ? 'CORNERED! RUN!' : 'SPOTTED! RUN!', color: g.farmer.cornered ? '#ff1744' : '#ff9100', size: 24 };
   } else if (g.farmer && g.farmer.state === STATE_SEARCH) {
     banner = { label: 'THE FARMER IS SEARCHING… STAY HIDDEN!', color: '#ffd76a', size: 20 };
@@ -434,12 +539,12 @@ export function drawTitle(ctx, g, buttons) {
   ctx.font = '16px sans-serif';
   ctx.fillStyle = '#ffe0b2';
   ctx.fillText('Thanksgiving is coming. You are the dinner.', VIEW_W / 2, 196);
-  ctx.fillText('Outrun the farmer, dodge the oven and the carving knife,', VIEW_W / 2, 220);
-  ctx.fillText('hide in the bushes — and make it out the back door!', VIEW_W / 2, 242);
+  ctx.fillText('Outrun the farmer, dodge the oven, the carving knife and the rolling hay bale,', VIEW_W / 2, 220);
+  ctx.fillText('hide in the bushes — and make it out the back door, through the woods!', VIEW_W / 2, 242);
   ctx.font = 'bold 16px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText('← → / A D run   •   SPACE jump   •   ↓ hide in a bush', VIEW_W / 2, 282);
-  ctx.fillText('Grab corn for points. Three stages: farmyard, barn, kitchen.', VIEW_W / 2, 306);
+  ctx.fillText('Four stages: farmyard, barn, kitchen, woods. Grab a golden feather for a Feather Dash.', VIEW_W / 2, 306);
   ctx.font = '15px sans-serif';
   ctx.fillStyle = '#ffd76a';
   ctx.fillText(`BEST SCORE: ${g.best}`, VIEW_W / 2, 336);
@@ -471,7 +576,7 @@ export function drawEnd(ctx, g, buttons) {
     ctx.fillText('YOU ESCAPED!', VIEW_W / 2, 148);
     ctx.fillStyle = '#ffffff';
     ctx.font = '20px sans-serif';
-    ctx.fillText('Out the back door and into the woods —', VIEW_W / 2, 190);
+    ctx.fillText('Through the woods and into the wild —', VIEW_W / 2, 190);
     ctx.fillText('no Thanksgiving dinner for you this year!', VIEW_W / 2, 216);
   } else {
     ctx.fillStyle = '#ff5252';

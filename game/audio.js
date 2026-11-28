@@ -85,6 +85,13 @@ export function createAudio() {
       tone(880, 0.08, 'triangle', 0.16);
       tone(1320, 0.1, 'triangle', 0.12, 0.07);
     },
+    feather() {
+      // A golden feather: a rising arpeggio, bright and quick.
+      tone(880, 0.1, 'triangle', 0.16);
+      tone(1174, 0.1, 'triangle', 0.16, 0.08);
+      tone(1568, 0.16, 'triangle', 0.16, 0.16);
+      noise(0.14, 0.03, 0, 4000);
+    },
     alert() {
       // The farmer spotted the turkey: two sharp brass stabs.
       tone(220, 0.16, 'sawtooth', 0.16, 0, 233);
