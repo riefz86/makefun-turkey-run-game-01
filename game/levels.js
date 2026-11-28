@@ -89,6 +89,7 @@ export function buildLevel(stageIndex, seed) {
   const ovenList = [];
   const featherList = [];
   const baleList = [];
+  const acornList = [];
 
   // Hay-bale platforms to hop across, spaced through the level.
   for (let i = 0; i < 6; i++) {
@@ -150,6 +151,16 @@ export function buildLevel(stageIndex, seed) {
     });
   }
 
+  // Acorns: golden-brown bonuses tucked into the later stages — the
+  // kitchen hides two, the woods four. Each is worth 150 points times
+  // the turkey's combo, and each one keeps the combo alive, so the
+  // woods are where a careful turkey makes its fortune.
+  const acornCount = stageIndex === 3 ? 4 : stageIndex === 2 ? 2 : 0;
+  for (let i = 0; i < acornCount; i++) {
+    const x = 1300 + i * ((length - 2400) / acornCount) + rand() * 90;
+    acornList.push({ x, y: GROUND_Y - 36, taken: false });
+  }
+
   // Corn kernels: a trail to follow, some up on the hay bales.
   for (let i = 0; i < cornCount; i++) {
     const x = 420 + i * ((length - 900) / cornCount) + rand() * 60;
@@ -166,6 +177,7 @@ export function buildLevel(stageIndex, seed) {
     ovens: ovenList,
     feathers: featherList,
     bales: baleList,
+    acorns: acornList,
     corn,
     spawnX: 80,
     exitX: length - 90,

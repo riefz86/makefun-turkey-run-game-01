@@ -30,6 +30,21 @@ path. Three lives, one best score to beat — run again and run better.
 - **Rolling hay bales.** Big round bales roll back and forth across a
   stretch of ground — one in the kitchen, two guarding the woods.
   Jump clean over one; touching it costs a life, same as any hazard.
+- **The combo.** Corn, feathers and acorns chain into one streak as
+  long as the turkey is never hit: every fourth pickup in a row raises
+  the points multiplier, up to five times. A hit breaks the streak,
+  and the streak fades if no pickup lands within six seconds — so a
+  careful turkey that never gets touched scores far more than a
+  careless one grabbing the same pickups one at a time.
+- **Wind gusts in the woods.** The last stage has weather: calm
+  stretches broken by gusts that swell, hold and fade, blowing first
+  one way along the ground and then the other. A gust shoves the
+  turkey sideways while it runs, which changes every jump over a
+  rolling bale — leaves ride each gust across the screen so the wind
+  can be read before it shoves.
+- **Acorns.** Golden-brown bonuses tucked into the kitchen and the
+  woods, worth 150 points times the combo — the woods are where a
+  careful turkey makes its fortune.
 
 ## How to play
 
@@ -43,9 +58,10 @@ path. Three lives, one best score to beat — run again and run better.
 Mouse works on every menu button: Start Run, Resume, Run Again, Title.
 
 Grab corn for +50 points, a golden feather for +100 and a Feather
-Dash, cover distance for points, and clear a stage for +500. Reach the
-FREEDOM gate at the end of the woods to escape. Lose all three hearts
-and the farmer has you.
+Dash, an acorn for +150 — each times the combo multiplier the streak
+has earned — cover distance for points, and clear a stage for +500.
+Reach the FREEDOM gate at the end of the woods to escape. Lose all
+three hearts and the farmer has you.
 
 ## Sound
 

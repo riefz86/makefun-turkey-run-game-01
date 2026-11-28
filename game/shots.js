@@ -5,6 +5,7 @@
 // &result=escaped picks the escape end screen instead of the caught one.
 
 import { buildLevel, STAGE_NAMES } from './levels.js';
+import { createWind } from './wind.js';
 import { createTurkey } from './turkey.js';
 import { createFarmer, STATE_CHASE, STATE_SEARCH } from './farmer.js';
 
@@ -81,6 +82,17 @@ export function applyShotScene(g, scene, result, seed) {
     g.lives = 2;
     g.cornCollected = 11;
     g.feathersCollected = 1;
+    // A streak mid-flight: five pickups in, multiplier doubled.
+    g.combo.streak = 5;
+    g.combo.multiplier = 2;
+    g.combo.timer = 4;
+    g.combo.best = 5;
+    // And a gust blowing back toward the farm, leaves in the air.
+    g.wind = createWind(3);
+    g.wind.gusting = true;
+    g.wind.strength = -0.9;
+    g.wind.direction = -1;
+    g.wind.phase = 'gust';
     g.camX = Math.max(0, Math.min(g.level.length - 960, g.turkey.x - 420));
     return;
   }

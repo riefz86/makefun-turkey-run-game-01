@@ -33,7 +33,7 @@ export function createFarmer(level, stageIndex) {
     // can always outpace him. The Feather Dash is the answer for the
     // moments he has the turkey cornered instead.
     patrolSpeed: 70 + stageIndex * 12,
-    chaseSpeed: 228 + stageIndex * 12,
+    chaseSpeed: Math.min(260, 228 + stageIndex * 12),
     vision: 320 + stageIndex * 25,
   };
 }

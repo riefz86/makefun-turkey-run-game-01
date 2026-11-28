@@ -3,6 +3,7 @@
 // the title, pause and end screens. All art is drawn with canvas shapes.
 
 import { baleX, GROUND_Y, STAGE_INFO, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
+import { drawComboMeter } from './combo.js';
 import { STATE_CHASE, STATE_SEARCH } from './farmer.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -389,6 +390,40 @@ export function drawLevel(ctx, level, time) {
     ctx.restore();
   }
 
+  // Acorns: golden-brown bonuses with a glint, bobbing gently.
+  for (const acorn of level.acorns) {
+    if (acorn.taken) continue;
+    const ax = acorn.x;
+    const ay = acorn.y + Math.sin(time * 2.5 + acorn.x) * 3;
+    const glint = 0.35 + Math.sin(time * 4 + acorn.x) * 0.15;
+    ctx.fillStyle = `rgba(255,200,90,${glint})`;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+    ctx.fill();
+    // The body: a warm tan oval.
+    ctx.fillStyle = '#c98f3d';
+    ctx.beginPath();
+    ctx.ellipse(ax, ay + 2, 9, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // The cap: a dark brown dome with a little stem.
+    ctx.fillStyle = '#6b4423';
+    ctx.beginPath();
+    ctx.arc(ax, ay - 4, 9, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(ax - 9, ay - 5, 18, 3);
+    ctx.strokeStyle = '#4a2c14';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - 12);
+    ctx.lineTo(ax + 2, ay - 18);
+    ctx.stroke();
+    // The glint: a pale fleck on the body.
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(ax - 3, ay, 2.5, 4, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Rolling hay bales: big round bales turning as they roll.
   for (const bale of level.bales) {
     const bx = baleX(bale, time);
@@ -500,6 +535,17 @@ export function drawHUD(ctx, g) {
     ctx.font = 'bold 16px sans-serif';
     ctx.fillText('HOLD ↓ TO HIDE IN THE BUSH', VIEW_W / 2, VIEW_H - 24);
   }
+
+  // The combo meter, under the top bar on the left, while a streak runs.
+  if (g.combo && g.combo.streak >= 2) drawComboMeter(ctx, g.combo, 16, 74);
+
+  // A gust warning, top right, while the woods wind blows.
+  if (g.wind && g.wind.gusting) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffe0b2';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(g.wind.direction > 0 ? 'WIND GUST → PUSHING EAST' : '← WIND GUST PUSHING WEST', VIEW_W - 28, 84);
+  }
 }
 
 export function drawButton(ctx, b, hover) {
@@ -544,10 +590,11 @@ export function drawTitle(ctx, g, buttons) {
   ctx.font = 'bold 16px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText('← → / A D run   •   SPACE jump   •   ↓ hide in a bush', VIEW_W / 2, 282);
-  ctx.fillText('Four stages: farmyard, barn, kitchen, woods. Grab a golden feather for a Feather Dash.', VIEW_W / 2, 306);
+  ctx.fillText('Four stages: farmyard, barn, kitchen, woods. Grab a golden feather for a Feather Dash.', VIEW_W / 2, 302);
+  ctx.fillText('Chain corn, feathers and acorns into a combo — and mind the wind in the woods.', VIEW_W / 2, 324);
   ctx.font = '15px sans-serif';
   ctx.fillStyle = '#ffd76a';
-  ctx.fillText(`BEST SCORE: ${g.best}`, VIEW_W / 2, 336);
+  ctx.fillText(`BEST SCORE: ${g.best}`, VIEW_W / 2, 348);
   for (const b of buttons) drawButton(ctx, b, b.hover);
 }
 

@@ -6,6 +6,8 @@
 // ?scene=title|play|kitchen|woods|end stages a frozen scene for screenshots.
 
 import { baleX, buildLevel, distanceMetres, DASH_SECONDS, FEATHER_POINTS, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
+import { comboPoints, createCombo, noteHurt, notePickup, updateCombo } from './combo.js';
+import { createWind, drawWind, updateWind, windPush } from './wind.js';
 import { createInput } from './input.js';
 import { createTurkey, updateTurkey, drawTurkey, turkeyRect } from './turkey.js';
 import { createFarmer, updateFarmer, drawFarmer, farmerRect, STATE_CHASE } from './farmer.js';
@@ -54,6 +56,11 @@ const g = {
   lives: 3,
   cornCollected: 0,
   feathersCollected: 0,
+  // Points banked from pickups, already multiplied by the combo.
+  bonusPoints: 0,
+  // The pickup streak and its multiplier; the wind of the woods.
+  combo: createCombo(),
+  wind: null,
   stagesCleared: 0,
   completedPx: 0,
   distance: 0,
@@ -70,7 +77,7 @@ const g = {
 
 function recomputeScore() {
   g.distance = distanceMetres(g.completedPx + (g.turkey ? g.turkey.x : 0));
-  g.score = g.distance * 10 + g.cornCollected * 50 + g.feathersCollected * FEATHER_POINTS + g.stagesCleared * 500;
+  g.score = g.distance * 10 + g.bonusPoints + g.stagesCleared * 500;
 }
 
 function startStage(index) {
@@ -79,6 +86,7 @@ function startStage(index) {
   g.level = buildLevel(index, seed + index * 7919);
   g.turkey = createTurkey(g.level.spawnX);
   g.farmer = createFarmer(g.level, index);
+  g.wind = createWind(index);
   g.camX = 0;
   g.nearBush = false;
   recomputeScore();
@@ -88,6 +96,8 @@ function startGame() {
   g.lives = 3;
   g.cornCollected = 0;
   g.feathersCollected = 0;
+  g.bonusPoints = 0;
+  g.combo = createCombo();
   g.stagesCleared = 0;
   g.completedPx = 0;
   g.newBest = false;
@@ -120,6 +130,8 @@ function setStatus(text) {
 function hurtTurkey(fromX) {
   const t = g.turkey;
   if (!t || t.invulnerable > 0) return;
+  // A hit breaks the combo as well as costing a life.
+  noteHurt(g.combo);
   g.lives -= 1;
   g.flash = 0.45;
   audio.hurt();
@@ -153,6 +165,14 @@ function update(dt) {
   const turkeyEvents = updateTurkey(t, input, level, dt);
   if (turkeyEvents.includes('jumped')) audio.jump();
 
+  // The wind of the woods shoves the turkey sideways while it runs,
+  // and the combo clock ticks down toward its next pickup.
+  if (g.wind) {
+    updateWind(g.wind, dt, g.camX);
+    t.vx += windPush(g.wind) * dt;
+  }
+  updateCombo(g.combo, dt);
+
   const farmerEvents = updateFarmer(f, t, level, dt);
   if (farmerEvents.includes('spotted')) {
     audio.alert();
@@ -162,7 +182,8 @@ function update(dt) {
   // Near a bush? Show the hide hint.
   g.nearBush = level.bushes.some((b) => t.x + t.w > b.x && t.x < b.x + b.w);
 
-  // Corn.
+  // Corn. Each kernel feeds the combo: fifty points times the
+  // multiplier the streak has earned.
   for (const c of level.corn) {
     if (c.taken) continue;
     const dx = c.x - (t.x + t.w / 2);
@@ -170,12 +191,15 @@ function update(dt) {
     if (dx * dx + dy * dy < 32 * 32) {
       c.taken = true;
       g.cornCollected += 1;
-      audio.corn();
+      g.bonusPoints += comboPoints(50, g.combo);
+      if (notePickup(g.combo)) audio.comboUp();
+      else audio.corn();
     }
   }
 
   // Golden feathers: points and a Feather Dash — five seconds of
-  // faster feet, plus a moment of safety from the farmer.
+  // faster feet, plus a moment of safety from the farmer. They feed
+  // the combo too.
   for (const feather of level.feathers) {
     if (feather.taken) continue;
     const dx = feather.x - (t.x + t.w / 2);
@@ -183,10 +207,27 @@ function update(dt) {
     if (dx * dx + dy * dy < 34 * 34) {
       feather.taken = true;
       g.feathersCollected += 1;
+      g.bonusPoints += comboPoints(FEATHER_POINTS, g.combo);
       t.dash = DASH_SECONDS;
       t.invulnerable = Math.max(t.invulnerable, 1);
+      if (notePickup(g.combo)) audio.comboUp();
       audio.feather();
       setStatus('Golden feather! Feather Dash — run!');
+    }
+  }
+
+  // Acorns: rare bonuses of the later stages, worth 150 times the
+  // combo — the woods are where a careful turkey makes its fortune.
+  for (const acorn of level.acorns) {
+    if (acorn.taken) continue;
+    const dx = acorn.x - (t.x + t.w / 2);
+    const dy = acorn.y - (t.y + t.h / 2);
+    if (dx * dx + dy * dy < 34 * 34) {
+      acorn.taken = true;
+      g.bonusPoints += comboPoints(150, g.combo);
+      if (notePickup(g.combo)) audio.comboUp();
+      else audio.corn();
+      setStatus('Acorn! 150 points times your combo.');
     }
   }
 
@@ -339,6 +380,9 @@ function render() {
   if (g.turkey) drawTurkey(ctx, g.turkey, g.time);
   if (g.farmer) drawFarmer(ctx, g.farmer, g.time);
   ctx.restore();
+
+  // The wind draws in screen coordinates, over the world.
+  if (g.wind) drawWind(ctx, g.wind, g.camX);
 
   if (g.scene === 'play' || g.scene === 'paused') drawHUD(ctx, g);
 
