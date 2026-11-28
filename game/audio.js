@@ -98,6 +98,11 @@ export function createAudio() {
       tone(1319, 0.09, 'triangle', 0.14, 0.07);
       tone(1568, 0.14, 'triangle', 0.14, 0.14);
     },
+    splash() {
+      // Cold river water: a low splash of noise under a falling note.
+      noise(0.3, 0.2, 0, 900);
+      tone(220, 0.2, 'sine', 0.1, 0, 110);
+    },
     alert() {
       // The farmer spotted the turkey: two sharp brass stabs.
       tone(220, 0.16, 'sawtooth', 0.16, 0, 233);

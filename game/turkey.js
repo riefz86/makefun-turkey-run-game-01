@@ -3,6 +3,7 @@
 // tail, a red wattle, and very worried eyes.
 
 import { GROUND_Y, DASH_SPEED } from './levels.js';
+import { logVX } from './river.js';
 
 export const TURKEY_W = 46;
 export const TURKEY_H = 56;
@@ -26,6 +27,10 @@ export function createTurkey(spawnX) {
     // Seconds of Feather Dash left: a golden feather sets this, and
     // while it runs the turkey is faster than the farmer.
     dash: 0,
+    // The river log the turkey is standing on, or null: a log carries
+    // the turkey along as it drifts, and standing on one is the only
+    // way to be over the river without being in the water.
+    onLog: null,
     stepTime: 0,
     squash: 0,
   };
@@ -42,9 +47,10 @@ function overlapsBush(t, level) {
   return null;
 }
 
-// One physics step. input answers isHeld(action). Returns events the
+// One physics step. input answers isHeld(action), time is the run's
+// clock in seconds, for the drifting river logs. Returns events the
 // main loop reacts to: 'jumped' when a jump starts.
-export function updateTurkey(t, input, level, dt) {
+export function updateTurkey(t, input, level, dt, time) {
   const events = [];
   const bush = overlapsBush(t, level);
 
@@ -76,8 +82,9 @@ export function updateTurkey(t, input, level, dt) {
   if (t.x < 8) t.x = 8;
   if (t.x > level.length - t.w - 8) t.x = level.length - t.w - 8;
 
-  // Land on the ground or on a hay bale.
+  // Land on the ground, on a hay bale, or on a drifting river log.
   t.onGround = false;
+  t.onLog = null;
   if (t.y + t.h >= GROUND_Y) {
     t.y = GROUND_Y - t.h;
     t.vy = 0;
@@ -93,6 +100,21 @@ export function updateTurkey(t, input, level, dt) {
       }
     }
   }
+  // A river log is a moving platform: land on one and it carries the
+  // turkey along as it drifts, so the turkey must keep hopping before
+  // the log drifts out from under its feet.
+  for (const log of level.logs) {
+    if (t.vy >= 0 && t.x + t.w > log.x + 4 && t.x < log.x + log.w - 4) {
+      const feet = t.y + t.h;
+      if (feet >= log.y && feet <= log.y + 22) {
+        t.y = log.y - t.h;
+        t.vy = 0;
+        t.onGround = true;
+        t.onLog = log;
+      }
+    }
+  }
+  if (t.onLog) t.x += logVX(t.onLog, time) * dt;
 
   if (t.onGround && Math.abs(t.vx) > 20) t.stepTime += dt * Math.abs(t.vx) / 40;
   if (t.squash > 0) t.squash = Math.max(0, t.squash - dt * 4);

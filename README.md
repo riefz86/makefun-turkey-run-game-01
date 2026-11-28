@@ -5,11 +5,12 @@
 # Gobble Run — A Turkey's Thanksgiving Escape
 
 Thanksgiving is coming, and you are the dinner. **Gobble Run** is a 2D
-canvas escape game: Tom the turkey must outrun the farmer across four
-stages — the farmyard, the barn, the kitchen, and the woods beyond the
-back door — dodge the oven, the carving knife and the rolling hay bale,
-hide in the bushes, grab corn for points, and slip out the back door to
-freedom.
+canvas escape game: Tom the turkey must outrun the farmer across five
+stages — the farmyard, the barn, the kitchen, the woods beyond the
+back door, and the river beyond them — dodge the oven, the carving
+knife and the rolling hay bale, hide in the bushes, grab corn for
+points, cross the river on drifting logs, and slip out the back door
+to freedom.
 
 The farmer patrols, chases the moment he spots you, searches the last
 place he saw you when you slip away, and sprints when he has you
@@ -23,6 +24,11 @@ path. Three lives, one best score to beat — run again and run better.
 - **Stage 4 — The Woods.** The escape does not end at the back door:
   a last dusk-lit run through the pines, past two rolling hay bales,
   with fireflies overhead and the farmer still on your tail.
+- **Stage 5 — The River.** The escape ends at cold water the turkey
+  cannot swim: three logs drift back and forth across it, each one a
+  moving platform to hop between. Touch the water and the cold shock
+  costs a life — but the farmer will not wade in, so the river is the
+  turkey's moat: he waits at the west bank while it crosses.
 - **Golden feathers — the Feather Dash.** From the barn on, golden
   feathers hang over the run. Grab one for +100 points and five
   seconds of Feather Dash: faster feet than the farmer, plus a moment
@@ -49,7 +55,7 @@ path. Three lives, one best score to beat — run again and run better.
 ## How to play
 
 - **← → or A / D** — run left and right
-- **Space, W or ↑** — jump (over knives, ovens and rolling bales, onto hay bales)
+- **Space, W or ↑** — jump (over knives, ovens and rolling bales, onto hay bales and river logs)
 - **↓ or S (hold)** — crouch and hide inside a bush; the farmer cannot see you there
 - **P or Esc** — pause
 - **M** — mute the sound

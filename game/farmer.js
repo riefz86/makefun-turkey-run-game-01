@@ -109,6 +109,14 @@ export function updateFarmer(f, turkey, level, dt) {
   }
 
   if (f.state !== STATE_CHASE) f.cornered = false;
+
+  // The river is the turkey's moat: the farmer will not wade in, so
+  // he stops at its west bank and waits there while the turkey crosses.
+  if (level.river && f.x + f.w > level.river.x0) {
+    f.x = level.river.x0 - f.w - 4;
+    if (f.state === STATE_CHASE) f.facing = 1;
+  }
+
   f.stepTime += dt * (f.state === STATE_CHASE ? 11 : 6);
   return events;
 }

@@ -1,4 +1,4 @@
-// Screenshot staging behind ?scene=title|play|kitchen|woods|end.
+// Screenshot staging behind ?scene=title|play|kitchen|woods|river|end.
 // Each scene sets the game state up the way a real run would look at
 // that moment — the same code, the same art, a frozen frame — so the
 // screenshots are true renders of the game. &seed=N fixes the layout;
@@ -93,6 +93,32 @@ export function applyShotScene(g, scene, result, seed) {
     g.wind.strength = -0.9;
     g.wind.direction = -1;
     g.wind.phase = 'gust';
+    g.camX = Math.max(0, Math.min(g.level.length - 960, g.turkey.x - 420));
+    return;
+  }
+  if (scene === 'river') {
+    // The final crossing: the turkey riding a drifting log mid-river,
+    // the farmer waiting at the west bank, the gate just past the far
+    // bank, and a combo eight pickups deep paying triple points.
+    g.scene = 'play';
+    stagePlay(g, 4, seed, 2750, 2250, STATE_CHASE);
+    g.completedPx = 3400 + 3800 + 4200 + 4600;
+    const log = g.level.logs[1];
+    if (log) {
+      g.turkey.x = log.x + 60;
+      g.turkey.y = log.y - g.turkey.h;
+      g.turkey.onLog = log;
+    }
+    g.turkey.facing = 1;
+    g.farmer.x = g.level.river.x0 - g.farmer.w - 4;
+    g.farmer.facing = 1;
+    g.lives = 1;
+    g.cornCollected = 15;
+    g.feathersCollected = 3;
+    g.combo.streak = 8;
+    g.combo.multiplier = 3;
+    g.combo.timer = 5;
+    g.combo.best = 8;
     g.camX = Math.max(0, Math.min(g.level.length - 960, g.turkey.x - 420));
     return;
   }

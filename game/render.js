@@ -45,7 +45,8 @@ export function drawBackground(ctx, stageIndex, camX, time) {
   if (stageIndex === 0) drawFarmyardBackdrop(ctx, camX);
   else if (stageIndex === 1) drawBarnBackdrop(ctx, camX);
   else if (stageIndex === 2) drawKitchenBackdrop(ctx, camX);
-  else drawWoodsBackdrop(ctx, camX, time);
+  else if (stageIndex === 3) drawWoodsBackdrop(ctx, camX, time);
+  else drawRiverBackdrop(ctx, camX);
 
   // Ground.
   ctx.fillStyle = info.ground;
@@ -211,6 +212,28 @@ function drawWoodsBackdrop(ctx, camX, time) {
     ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function drawRiverBackdrop(ctx, camX) {
+  // The river at noon: rolling green hills on the far bank, a fence
+  // along the near one, and the sun and clouds the shared sky already
+  // drew. The river itself is painted by drawLevel, in world space.
+  ctx.fillStyle = '#3f6b35';
+  ctx.beginPath();
+  ctx.ellipse(240 - camX * 0.15, GROUND_Y + 4, 420, 90, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#4a7c43';
+  ctx.beginPath();
+  ctx.ellipse(760 - camX * 0.25, GROUND_Y + 4, 460, 70, 0, Math.PI, 0);
+  ctx.fill();
+  // A fence along the near bank, marching past with the camera.
+  ctx.fillStyle = '#8a3d16';
+  for (let x = -((camX % 120) + 120); x < VIEW_W + 120; x += 120) {
+    ctx.fillRect(x, GROUND_Y - 52, 9, 52);
+  }
+  ctx.fillStyle = '#a34d1c';
+  ctx.fillRect(0, GROUND_Y - 46, VIEW_W, 7);
+  ctx.fillRect(0, GROUND_Y - 26, VIEW_W, 7);
 }
 
 export function drawLevel(ctx, level, time) {
@@ -453,6 +476,65 @@ export function drawLevel(ctx, level, time) {
       ctx.stroke();
     }
   }
+
+  // The river: cold water between its banks, and the logs that cross it.
+  if (level.river) {
+    const { x0, x1 } = level.river;
+    // Water: a deep blue band with travelling wave crests.
+    ctx.fillStyle = '#2e6da8';
+    ctx.fillRect(x0, GROUND_Y - 26, x1 - x0, 26 + (VIEW_H - GROUND_Y));
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      for (let x = x0; x <= x1; x += 14) {
+        const y = GROUND_Y - 18 + i * 8 + Math.sin(time * 2 + x / 60 + i * 2) * 3;
+        if (x === x0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // Muddy edges where the grass gives way to water.
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(x0 - 10, GROUND_Y - 8, 10, 8);
+    ctx.fillRect(x1, GROUND_Y - 8, 10, 8);
+    // Reeds at the banks, swaying gently.
+    ctx.strokeStyle = '#4a7c43';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (const rx of [x0 - 24, x0 - 12, x1 + 12, x1 + 24]) {
+      const lean = Math.sin(time * 1.5 + rx) * 3;
+      ctx.beginPath();
+      ctx.moveTo(rx, GROUND_Y);
+      ctx.lineTo(rx + lean, GROUND_Y - 42);
+      ctx.moveTo(rx + 4, GROUND_Y);
+      ctx.lineTo(rx + 4 + lean, GROUND_Y - 34);
+      ctx.stroke();
+    }
+    // Logs: brown cylinders with end rings, drifting on the water.
+    for (const log of level.logs) {
+      const lx = log.x;
+      ctx.fillStyle = '#8a5a2b';
+      roundRect(ctx, lx, log.y, log.w, log.h, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#5d3a1a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lx + 14, log.y + 8);
+      ctx.lineTo(lx + log.w - 14, log.y + 8);
+      ctx.moveTo(lx + 14, log.y + 18);
+      ctx.lineTo(lx + log.w - 14, log.y + 18);
+      ctx.stroke();
+      ctx.fillStyle = '#d9b380';
+      ctx.beginPath();
+      ctx.ellipse(lx + 8, log.y + log.h / 2, 6, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#8a6d3b';
+      ctx.beginPath();
+      ctx.ellipse(lx + 8, log.y + log.h / 2, 3, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
 }
 
 function drawHeart(ctx, x, y, size, full) {
@@ -590,8 +672,8 @@ export function drawTitle(ctx, g, buttons) {
   ctx.font = 'bold 16px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText('← → / A D run   •   SPACE jump   •   ↓ hide in a bush', VIEW_W / 2, 282);
-  ctx.fillText('Four stages: farmyard, barn, kitchen, woods. Grab a golden feather for a Feather Dash.', VIEW_W / 2, 302);
-  ctx.fillText('Chain corn, feathers and acorns into a combo — and mind the wind in the woods.', VIEW_W / 2, 324);
+  ctx.fillText('Five stages: farmyard, barn, kitchen, woods, river. Golden feathers grant a Feather Dash.', VIEW_W / 2, 302);
+  ctx.fillText('Chain pickups into a combo; cross the river on the drifting logs.', VIEW_W / 2, 324);
   ctx.font = '15px sans-serif';
   ctx.fillStyle = '#ffd76a';
   ctx.fillText(`BEST SCORE: ${g.best}`, VIEW_W / 2, 348);

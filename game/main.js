@@ -1,13 +1,15 @@
 // Gobble Run — boot, the one game loop, and the scene machine.
-// Scenes: title, play, paused, caught, escaped. The turkey runs four
-// stages (farmyard, barn, kitchen, woods); the farmer chases, searches
-// and corners; the oven, the carving knife and the rolling hay bale
-// cost a life; corn scores, and a golden feather lends a Feather Dash.
-// ?scene=title|play|kitchen|woods|end stages a frozen scene for screenshots.
+// Scenes: title, play, paused, caught, escaped. The turkey runs five
+// stages (farmyard, barn, kitchen, woods, river); the farmer chases,
+// searches and corners; the oven, the carving knife and the rolling hay
+// bale cost a life, and so does the river's cold water; corn scores,
+// a golden feather lends a Feather Dash, and pickups chain into a combo.
+// ?scene=title|play|kitchen|woods|river|end stages a frozen scene for screenshots.
 
 import { baleX, buildLevel, distanceMetres, DASH_SECONDS, FEATHER_POINTS, STAGE_NAMES, VIEW_W, VIEW_H } from './levels.js';
 import { comboPoints, createCombo, noteHurt, notePickup, updateCombo } from './combo.js';
 import { createWind, drawWind, updateWind, windPush } from './wind.js';
+import { logX, riverMiddle, turkeyInWater } from './river.js';
 import { createInput } from './input.js';
 import { createTurkey, updateTurkey, drawTurkey, turkeyRect } from './turkey.js';
 import { createFarmer, updateFarmer, drawFarmer, farmerRect, STATE_CHASE } from './farmer.js';
@@ -162,7 +164,11 @@ function update(dt) {
   const f = g.farmer;
   const level = g.level;
 
-  const turkeyEvents = updateTurkey(t, input, level, dt);
+  // The river's logs drift with the current; their positions are set
+  // before the turkey moves, so it can land on one this very frame.
+  for (const log of level.logs) log.x = logX(log, g.time);
+
+  const turkeyEvents = updateTurkey(t, input, level, dt, g.time);
   if (turkeyEvents.includes('jumped')) audio.jump();
 
   // The wind of the woods shoves the turkey sideways while it runs,
@@ -268,6 +274,17 @@ function update(dt) {
     }
     if (g.scene !== 'play') return;
   }
+
+  // The river itself is a hazard: a turkey that touches the water
+  // takes a cold shock. The knockback throws it away from the middle,
+  // toward the nearer bank. The shock only lands once the turkey's
+  // brief safety after a hit has run out.
+  if (turkeyInWater(t, level) && t.invulnerable <= 0) {
+    audio.splash();
+    hurtTurkey(riverMiddle(level));
+    setStatus('Splash! The river is cold — and the farmer is still coming.');
+  }
+  if (g.scene !== 'play') return;
 
   // The exit gate: stage clear, or the great escape.
   if (t.x + t.w >= level.exitX) {
